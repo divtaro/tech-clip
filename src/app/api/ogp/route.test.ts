@@ -13,7 +13,7 @@ vi.mock("@/lib/public-fetch", async (importOriginal) => ({
   fetchPublicPage,
 }))
 
-import { UnsafeUrlError } from "@/lib/public-fetch"
+import { PageFetchError, UnsafeUrlError } from "@/lib/public-fetch"
 import { POST } from "./route"
 
 const post = (body: unknown) =>
@@ -52,6 +52,23 @@ describe("POST /api/ogp", () => {
     const response = await post({ url: "http://169.254.169.254/" })
     expect(response.status).toBe(400)
     expect(await response.json()).toEqual({ error: "このURLからは情報を取得できません" })
+  })
+
+  it("取得先の問題(404・タイムアウトなど)は502で、エラーログを出さない", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
+    fetchPublicPage.mockRejectedValue(new PageFetchError("URLの取得に失敗しました (404)"))
+    const response = await post({ url: "https://example.com/missing" })
+    expect(response.status).toBe(502)
+    expect(await response.json()).toEqual({ error: "URLの取得に失敗しました" })
+    expect(consoleError).not.toHaveBeenCalled()
+    consoleError.mockRestore()
+  })
+
+  it("JSONでない本文は400", async () => {
+    const response = await POST(
+      new NextRequest("http://localhost:3000/api/ogp", { method: "POST", body: "not json" }),
+    )
+    expect(response.status).toBe(400)
   })
 
   it("OGPを返し、相対パスの画像は最終URLから解決する", async () => {

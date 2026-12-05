@@ -9,7 +9,8 @@ export const createArticleSchema = z.object({
     .refine(isHttpUrl, "有効なURLを入力してください"),
   title: z.string().nullable(),
   description: z.string().nullable(),
-  ogImage: z.string().nullable(),
+  // 画像として表示するだけだが、リンクのURLと同じくhttp/httpsに揃える
+  ogImage: z.string().refine(isHttpUrl, "有効な画像URLではありません").nullable(),
   siteName: z.string().nullable(),
   status: z.enum(["TO_READ", "READING", "COMPLETED"]).default("TO_READ"),
   memo: z.string().nullable(),

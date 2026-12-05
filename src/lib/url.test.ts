@@ -39,6 +39,20 @@ describe("createArticleSchema", () => {
     expect(createArticleSchema.safeParse(article("https://example.com/post")).success).toBe(true)
   })
 
+  it.each([null, "https://example.com/a.png"])("画像URL %j は保存できる", (ogImage) => {
+    expect(createArticleSchema.safeParse({ ...article("https://example.com/"), ogImage }).success).toBe(
+      true,
+    )
+  })
+
+  it("http/https以外の画像URLは保存できない", () => {
+    const result = createArticleSchema.safeParse({
+      ...article("https://example.com/"),
+      ogImage: "javascript:alert(1)",
+    })
+    expect(result.success).toBe(false)
+  })
+
   it.each(["javascript:alert(1)", "data:text/html,x", "file:///etc/passwd"])(
     "%s は保存できない",
     (url) => {

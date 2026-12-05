@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import * as cheerio from "cheerio"
 import { z } from "zod"
 import { auth } from "@/lib/auth"
-import { fetchPublicPage, UnsafeUrlError } from "@/lib/public-fetch"
+import { fetchPublicPage, PageFetchError, UnsafeUrlError } from "@/lib/public-fetch"
 import { isHttpUrl } from "@/lib/url"
 
 // 名前解決したアドレスを検査するためにNode.jsの機能を使う
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "認証が必要です" }, { status: 401 })
     }
 
-    const body = await request.json()
+    const body = await request.json().catch(() => null)
     const { url } = urlSchema.parse(body)
 
     const page = await fetchPublicPage(url)
@@ -71,6 +71,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: "このURLからは情報を取得できません" },
         { status: 400 }
+      )
+    }
+
+    // 取得先が404を返した、応答がないなど、こちらの不具合ではないのでエラーログは出さない
+    if (error instanceof PageFetchError) {
+      return NextResponse.json(
+        { error: "URLの取得に失敗しました" },
+        { status: 502 }
       )
     }
 
