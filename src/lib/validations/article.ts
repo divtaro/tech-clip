@@ -1,7 +1,12 @@
 import { z } from "zod"
+import { isHttpUrl } from "@/lib/url"
 
 export const createArticleSchema = z.object({
-  url: z.string().url("有効なURLを入力してください"),
+  // javascript: などはリンクにするとスクリプトが実行されるため、http/httpsに限る
+  url: z
+    .string()
+    .url("有効なURLを入力してください")
+    .refine(isHttpUrl, "有効なURLを入力してください"),
   title: z.string().nullable(),
   description: z.string().nullable(),
   ogImage: z.string().nullable(),

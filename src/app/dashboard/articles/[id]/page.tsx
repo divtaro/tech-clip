@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card"
 import { ArrowLeft, ExternalLink, Calendar } from "lucide-react"
 import Link from "next/link"
 import { StatusBadge } from "@/components/status-badge"
+import { isHttpUrl } from "@/lib/url"
 
 export const dynamic = 'force-dynamic'
 
@@ -69,19 +70,22 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             })}
           </time>
         </div>
-        <div className="pt-2 flex justify-center md:justify-start">
-          <Button asChild variant="outline" className="w-40">
-            <a
-              href={article.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="記事を新しいタブで開く"
-            >
-              <ExternalLink className="h-4 w-4 mr-2" />
-              記事を読む
-            </a>
-          </Button>
-        </div>
+        {/* 以前に保存されたhttp/https以外のURLはリンクにしない */}
+        {isHttpUrl(article.url) && (
+          <div className="pt-2 flex justify-center md:justify-start">
+            <Button asChild variant="outline" className="w-40">
+              <a
+                href={article.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="記事を新しいタブで開く"
+              >
+                <ExternalLink className="h-4 w-4 mr-2" />
+                記事を読む
+              </a>
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* 編集フォーム */}

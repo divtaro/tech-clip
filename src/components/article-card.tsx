@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { StatusBadge } from "@/components/status-badge"
+import { isHttpUrl } from "@/lib/url"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,6 +59,8 @@ export function ArticleCard({ article, onDelete }: ArticleCardProps) {
     }
     // カードをクリックしたら記事URLに遷移
     e.preventDefault()
+    // 以前に保存されたjavascript:などのURLは開かない(window.openはスクリプトを実行する)
+    if (!isHttpUrl(article.url)) return
     window.open(article.url, "_blank", "noopener,noreferrer")
   }
 
