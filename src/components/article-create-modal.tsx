@@ -24,7 +24,6 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Loader2, AlertCircle, Clipboard } from "lucide-react"
 import { createArticle } from "@/actions/article-actions"
 import toast from "react-hot-toast"
-import { z } from "zod"
 import { useDebouncedCallback } from "use-debounce"
 
 interface ArticleCreateModalProps {
@@ -40,8 +39,6 @@ interface OGPData {
   ogImage: string | null
   siteName: string | null
 }
-
-const urlSchema = z.string().url("有効なURLを入力してください")
 
 // URL正規化関数
 export const normalizeUrl = (input: string): string => {
