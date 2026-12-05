@@ -26,11 +26,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   // 本番環境では自動的にセキュアCookieが有効になる
   useSecureCookies: process.env.NODE_ENV === "production",
   callbacks: {
+    // DBセッションの場合、sessionにはsessionTokenなどのDBの列が含まれる。
+    // そのまま返すと /api/auth/session からJSで読めてしまうため、必要な項目だけ返す
     session({ session, user }) {
-      if (session.user) {
-        session.user.id = user.id
+      return {
+        expires: session.expires,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          image: user.image,
+        },
       }
-      return session
     },
   },
 })
