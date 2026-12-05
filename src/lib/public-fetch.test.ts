@@ -187,6 +187,8 @@ describe("fetchPublicPage の取得とリダイレクト", () => {
           return redirect("file:///etc/passwd")
         case "/loop":
           return redirect("/loop")
+        case "/bad-location":
+          return redirect("http://[::1")
         case "/missing":
           res.writeHead(404)
           return res.end()
@@ -244,6 +246,7 @@ describe("fetchPublicPage の取得とリダイレクト", () => {
   it.each([
     ["リダイレクトが多すぎる", "/loop", "リダイレクト"],
     ["2xx以外", "/missing", "404"],
+    ["リダイレクト先のURLが不正な", "/bad-location", "リダイレクト先"],
   ])("%s場合は PageFetchError", async (_name, path, message) => {
     const promise = fetchPublicPage(`${origin}${path}`, options())
     await expect(promise).rejects.toBeInstanceOf(PageFetchError)

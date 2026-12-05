@@ -254,7 +254,11 @@ export async function fetchPublicPage(
       if (redirects >= maxRedirects) {
         throw new PageFetchError("リダイレクトが多すぎます")
       }
-      url = new URL(location, url)
+      try {
+        url = new URL(location, url)
+      } catch (error) {
+        throw new PageFetchError("リダイレクト先のURLが不正です", { cause: error })
+      }
       continue
     }
     if (status < 200 || status >= 300) {
