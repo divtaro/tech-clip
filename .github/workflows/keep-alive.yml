@@ -34,7 +34,8 @@ jobs:
             exit 1
           fi
 
-          response=$(curl -s -w "\n%{http_code}" "${HEALTH_CHECK_URL}/api/health")
+          # コールドスタート直後はDB接続が間に合わないことがあるため、失敗時は少し待って再試行する
+          response=$(curl -s --retry 2 --retry-delay 10 -w "\n%{http_code}" "${HEALTH_CHECK_URL}/api/health")
           http_code=$(echo "$response" | tail -n1)
           body=$(echo "$response" | head -n-1)
 

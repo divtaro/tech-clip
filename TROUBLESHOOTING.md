@@ -1884,8 +1884,11 @@ ALTER TABLE "Account" DISABLE ROW LEVEL SECURITY;            -- NextAuth用
   "status": "error",
   "timestamp": "2026-02-21T11:57:59.633Z",
   "database": "disconnected",
+  "prisma": "connected",
   "activityLogged": false,
-  "error": "null value in column \"id\" of relation \"HealthCheck\" violates not-null constraint"
+  "errors": {
+    "supabase": "null value in column \"id\" of relation \"HealthCheck\" violates not-null constraint"
+  }
 }
 ```
 

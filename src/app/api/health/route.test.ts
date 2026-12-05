@@ -42,14 +42,16 @@ describe("GET /api/health", () => {
 
   it("SupabaseとPrismaの両方に接続できれば200", async () => {
     const response = await GET()
+    const body = await response.json()
     expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({
+    expect(body).toMatchObject({
       status: "ok",
       database: "connected",
       prisma: "connected",
       activityLogged: true,
       stats: { users: 2, articles: 241 },
     })
+    expect(body).not.toHaveProperty("errors")
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1)
   })
 
@@ -69,6 +71,7 @@ describe("GET /api/health", () => {
       prisma: "disconnected",
       activityLogged: true,
     })
+    expect(body.errors).toEqual({ prisma: "DATABASE_URL での接続に失敗しました" })
     expect(supabase.from).toHaveBeenCalledWith("HealthCheck")
     // 接続先などを含むPrismaのエラーは応答に出さず、ログにだけ残す
     expect(JSON.stringify(body)).not.toContain("secret-host")
@@ -98,6 +101,8 @@ describe("GET /api/health", () => {
       activityLogged: false,
       prisma: "connected",
     })
+    // Supabaseのエラーは原因の調査に使うため応答に含める(Prismaのエラーは含めない)
+    expect(body.errors).toEqual({ supabase: "relation does not exist" })
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1)
   })
 
