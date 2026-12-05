@@ -1,32 +1,44 @@
 import { NextRequest, NextResponse } from "next/server"
 import * as cheerio from "cheerio"
 import { z } from "zod"
+import { auth } from "@/lib/auth"
+import { fetchPublicPage, PageFetchError, UnsafeUrlError } from "@/lib/public-fetch"
+import { isHttpUrl } from "@/lib/url"
+
+// 名前解決したアドレスを検査するためにNode.jsの機能を使う
+export const runtime = "nodejs"
 
 const urlSchema = z.object({
-  url: z.string().url("有効なURLを入力してください"),
+  url: z
+    .string()
+    .url("有効なURLを入力してください")
+    .refine(isHttpUrl, "有効なURLを入力してください"),
 })
+
+// 相対パスの画像を取得先のURLから解決し、http/https以外は捨てる
+function resolveImageUrl(value: string | undefined, baseUrl: string) {
+  if (!value) return null
+  try {
+    const resolved = new URL(value, baseUrl).href
+    return isHttpUrl(resolved) ? resolved : null
+  } catch {
+    return null
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json()
-    const { url } = urlSchema.parse(body)
-
-    // URLを取得
-    const response = await fetch(url, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; TechClipBot/1.0)",
-      },
-    })
-
-    if (!response.ok) {
-      return NextResponse.json(
-        { error: "URLの取得に失敗しました" },
-        { status: 400 }
-      )
+    // 任意のURLをサーバーから取得させないよう、ログインしているユーザーだけに許可する
+    const session = await auth()
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "認証が必要です" }, { status: 401 })
     }
 
-    const html = await response.text()
-    const $ = cheerio.load(html)
+    const body = await request.json().catch(() => null)
+    const { url } = urlSchema.parse(body)
+
+    const page = await fetchPublicPage(url)
+    const $ = cheerio.load(page.html)
 
     // OGP情報を取得
     const ogTitle = $('meta[property="og:title"]').attr("content")
@@ -38,7 +50,7 @@ export async function POST(request: NextRequest) {
     const title = ogTitle || $("title").text() || null
     const description =
       ogDescription || $('meta[name="description"]').attr("content") || null
-    const image = ogImage || null
+    const image = resolveImageUrl(ogImage, page.url)
     const siteName = ogSiteName || new URL(url).hostname || null
 
     return NextResponse.json({
@@ -52,6 +64,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: error.issues[0].message },
         { status: 400 }
+      )
+    }
+
+    if (error instanceof UnsafeUrlError) {
+      return NextResponse.json(
+        { error: "このURLからは情報を取得できません" },
+        { status: 400 }
+      )
+    }
+
+    // 取得先が404を返した、応答がないなど、こちらの不具合ではないのでエラーログは出さない
+    if (error instanceof PageFetchError) {
+      return NextResponse.json(
+        { error: "URLの取得に失敗しました" },
+        { status: 502 }
       )
     }
 
