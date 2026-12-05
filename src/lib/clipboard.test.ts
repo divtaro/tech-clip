@@ -44,6 +44,29 @@ describe("readClipboardText", () => {
     expect(await readClipboardText(clipboard)).toBe("https://example.com/link")
   })
 
+  it("文章とURLが別々に入っていればURLを使う", async () => {
+    // 共有シートでタイトルとURLが別々のアイテムとして入る場合
+    const clipboard = clipboardWith([
+      item({ "text/plain": "ハーネスエンジニアリングとは何か" }),
+      item({ "text/uri-list": "https://qiita.com/user/items/abc" }),
+    ])
+    expect(await readClipboardText(clipboard)).toBe("https://qiita.com/user/items/abc")
+  })
+
+  it("URLが無ければテキストをそのまま使う", async () => {
+    const clipboard = clipboardWith([item({ "text/plain": "example.com/article" })])
+    expect(await readClipboardText(clipboard)).toBe("example.com/article")
+  })
+
+  it("読み取れる形式が無いエラー(DataError)は空文字", async () => {
+    const clipboard = {
+      read: vi.fn(async () => {
+        throw new DOMException("No valid data on clipboard", "DataError")
+      }),
+    } as unknown as Clipboard
+    expect(await readClipboardText(clipboard)).toBe("")
+  })
+
   it("テキストもリンクもなければ空文字", async () => {
     const clipboard = clipboardWith([item({ "image/png": "png" })])
     expect(await readClipboardText(clipboard)).toBe("")

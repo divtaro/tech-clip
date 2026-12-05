@@ -1,6 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import toast from "react-hot-toast"
 import {
   ArticleCreateModal,
   normalizeUrl,
@@ -72,6 +73,53 @@ describe("ArticleCreateModal 貼り付けボタン", () => {
         readText: vi.fn(),
       },
     })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it("read()でテキストとしてコピーされたURLを貼り付けられる", async () => {
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      clipboard: {
+        read: vi.fn().mockResolvedValue([
+          {
+            types: ["text/plain"],
+            getType: async () => new Blob(["https://example.com/plain"]),
+          },
+        ]),
+        readText: vi.fn(),
+      },
+    })
+
+    render(<ArticleCreateModal open={true} onOpenChange={vi.fn()} />)
+    await userEvent.click(
+      screen.getByRole("button", { name: "クリップボードから貼り付け" })
+    )
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue("https://example.com/plain")).toBeInTheDocument()
+    })
+  })
+
+  it("クリップボードが空なら長押しでの貼り付けを案内する", async () => {
+    const toastError = vi.spyOn(toast, "error")
+    const readText = navigator.clipboard.readText as ReturnType<typeof vi.fn>
+    readText.mockResolvedValue("")
+
+    render(<ArticleCreateModal open={true} onOpenChange={vi.fn()} />)
+    await userEvent.click(
+      screen.getByRole("button", { name: "クリップボードから貼り付け" })
+    )
+
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith(
+        "クリップボードにURLがありません。長押しで貼り付けてください"
+      )
+    })
+    expect(screen.getByPlaceholderText("https://example.com/article")).toHaveValue("")
   })
 
   it("URLが未入力のとき貼り付けボタンが表示される", () => {
