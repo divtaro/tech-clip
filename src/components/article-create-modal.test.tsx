@@ -97,6 +97,33 @@ describe("ArticleCreateModal 貼り付けボタン", () => {
     })
   })
 
+  it("リンクとしてだけコピーされたURLも貼り付けられる", async () => {
+    // iOSの共有シートの「コピー」などはtext/plainを含まない
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      clipboard: {
+        read: vi.fn().mockResolvedValue([
+          {
+            types: ["text/uri-list"],
+            getType: async () => new Blob(["https://qiita.com/user/items/abc"]),
+          },
+        ]),
+        readText: vi.fn().mockResolvedValue(""),
+      },
+    })
+
+    render(<ArticleCreateModal open={true} onOpenChange={vi.fn()} />)
+    await userEvent.click(
+      screen.getByRole("button", { name: "クリップボードから貼り付け" })
+    )
+
+    await waitFor(() => {
+      expect(
+        screen.getByDisplayValue("https://qiita.com/user/items/abc")
+      ).toBeInTheDocument()
+    })
+  })
+
   it("URL入力後は貼り付けボタンが非表示になり、クリアボタンが表示される", async () => {
     const readText = navigator.clipboard.readText as ReturnType<typeof vi.fn>
     readText.mockResolvedValue("https://example.com/article")

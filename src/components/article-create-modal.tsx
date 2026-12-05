@@ -23,6 +23,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card"
 import { Loader2, AlertCircle, Clipboard } from "lucide-react"
 import { createArticle } from "@/actions/article-actions"
+import { readClipboardText } from "@/lib/clipboard"
 import toast from "react-hot-toast"
 import { useDebouncedCallback } from "use-debounce"
 
@@ -214,15 +215,16 @@ export function ArticleCreateModal({ open, onOpenChange }: ArticleCreateModalPro
 
   // Safari はユーザー操作から同期的に呼ばれた Clipboard API しか許可しない。
   // React の合成イベントを経由するとユーザー操作の判定が失われるため、
-  // ネイティブの click リスナーを直接張って readText() を同期的に呼ぶ。
+  // ネイティブの click リスナーを直接張って Clipboard API を同期的に呼ぶ。
   const pasteButtonRef = (node: HTMLButtonElement | null) => {
     if (!node) return
     node.onclick = () => {
-      navigator.clipboard
-        .readText()
+      readClipboardText()
         .then((text) => {
           if (text) {
             setUrl(text)
+          } else {
+            toast.error("クリップボードにURLがありません。長押しで貼り付けてください")
           }
         })
         .catch((error) => {
