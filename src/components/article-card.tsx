@@ -14,13 +14,11 @@ import {
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { MoreVertical, Pencil, ExternalLink, Trash2, Calendar, Loader2 } from "lucide-react"
+import { MoreVertical, Pencil, Trash2, Calendar, Loader2 } from "lucide-react"
 
 type Status = "TO_READ" | "READING" | "COMPLETED"
 

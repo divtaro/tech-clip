@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/select"
 import { Loader2 } from "lucide-react"
 import { updateArticle } from "@/actions/article-actions"
-import { cn } from "@/lib/utils"
 import toast from "react-hot-toast"
 
 type Status = "TO_READ" | "READING" | "COMPLETED"
